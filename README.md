@@ -6,6 +6,9 @@ live interaction and tells you when it breaks the rules.**
 Part of the [Thread Suite](https://github.com/eugene001dayne) — the reliability
 layer for AI agents.
 
+(Learn more at threadsuite.netlify.app)
+
+
 ---
 
 ## The Problem
