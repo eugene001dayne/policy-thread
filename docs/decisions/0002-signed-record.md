@@ -82,3 +82,8 @@ is the same. We do not claim conformance with it.
 - One chain per rule: a rule's whole history could vanish.
 - Unsalted hashes of short text: they can be guessed.
 - Replacing deleted records with tombstones: it breaks links.
+
+## Amendments
+- 2026-12-19: whole numbers are limited to -(2^53 - 1) through
+  2^53 - 1. Larger numbers cannot be written identically on
+  every system. Enforced by tests/test_canonical.py.
