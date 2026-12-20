@@ -87,3 +87,7 @@ is the same. We do not claim conformance with it.
 - 2026-12-19: whole numbers are limited to -(2^53 - 1) through
   2^53 - 1. Larger numbers cannot be written identically on
   every system. Enforced by tests/test_canonical.py.
+- 2026-12-20: hashes stored in records (prev_hash, input_hash,
+  output_hash, context_hash, rule_hash, reason_hash) are 64
+  lowercase hexadecimal characters. Signatures and key
+  identifiers stay base64url without padding.
