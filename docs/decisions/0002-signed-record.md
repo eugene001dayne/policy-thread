@@ -91,3 +91,11 @@ is the same. We do not claim conformance with it.
   output_hash, context_hash, rule_hash, reason_hash) are 64
   lowercase hexadecimal characters. Signatures and key
   identifiers stay base64url without padding.
+- 2026-12-22: the content of format_version 1 is checked strictly
+  before a record is made. Every field is present and no other
+  field exists. Hashes are 64 lowercase hex characters.
+  rule_version is a whole number of at least 1. result and
+  action use the listed values. A passed result goes with
+  allow; failed and not_evaluated go with log, alert or block.
+  model_id, judge_provider and judge_prompt_version are all null
+  or all set.
