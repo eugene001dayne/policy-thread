@@ -76,3 +76,8 @@ while the proof stays.
 - exchange_id and rule_id are stored in plain text inside
   records, so callers must not put personal data in them.
 - Records are kept forever. Only texts can be deleted.
+- 2026-12-22: the database file is created readable only by its
+  owner on Linux and macOS, because it holds the texts. The
+  database itself also enforces that only the first record has
+  no previous hash, that hashes are 64 characters and that a
+  record is valid JSON.

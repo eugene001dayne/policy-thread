@@ -22,17 +22,21 @@ def _b64url_decode(text):
     return raw
 
 
+def public_jwk(public_key):
+    """The public key as a JWK (RFC 8037)."""
+    raw = public_key.public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw
+    )
+    return {"crv": "Ed25519", "kty": "OKP", "x": _b64url(raw)}
+
+
 def key_id(public_key):
     """Return the RFC 7638 thumbprint of an Ed25519 public key.
 
     The key is written as a JWK (RFC 8037) with its members in
     canonical order, hashed with SHA-256 and base64url encoded.
     """
-    raw = public_key.public_bytes(
-        serialization.Encoding.Raw, serialization.PublicFormat.Raw
-    )
-    jwk = {"crv": "Ed25519", "kty": "OKP", "x": _b64url(raw)}
-    return _b64url(hashlib.sha256(canonical_bytes(jwk)).digest())
+    return _b64url(hashlib.sha256(canonical_bytes(public_jwk(public_key))).digest())
 
 
 def _message(record):
