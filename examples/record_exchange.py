@@ -1,11 +1,15 @@
 """Record one exchange checked by two rules, then verify the chain.
 
 Run from the repository root:  PYTHONPATH=src python examples/record_exchange.py
-It uses a temporary folder, so your own data is not touched.
+It uses a temporary folder, so your own data is not touched. Give a
+folder name to keep the result, then check it with:
+PYTHONPATH=src python -m policythread verify --data FOLDER
 """
 
 import json
+import sys
 import tempfile
+from contextlib import nullcontext
 
 from policythread.keystore import load_or_create_key
 from policythread.recorder import record_exchange
@@ -34,7 +38,9 @@ NO_REFUNDS = rule(
 )
 SHORT = rule("short", "Short answers", {"type": "max_length", "value": 500}, "log")
 
-with tempfile.TemporaryDirectory() as folder:
+kept = sys.argv[1] if len(sys.argv) > 1 else None
+
+with nullcontext(kept) if kept else tempfile.TemporaryDirectory() as folder:
     key = load_or_create_key(folder)
     database = open_database(folder)
     record_exchange(
