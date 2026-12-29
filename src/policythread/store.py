@@ -44,12 +44,19 @@ _LAYOUT = [
     " kind TEXT NOT NULL CHECK (kind IN ('input', 'output', 'context', 'reason')),"
     " salt TEXT NOT NULL,"
     " body TEXT NOT NULL)",
+    "CREATE TABLE rule_texts ("
+    " hash TEXT PRIMARY KEY CHECK (length(hash) = 64),"
+    " body TEXT NOT NULL CHECK (json_valid(body)))",
     "CREATE TABLE public_keys ("
     " kid TEXT PRIMARY KEY, jwk TEXT NOT NULL, first_used_at TEXT NOT NULL)",
     "CREATE TRIGGER records_no_update BEFORE UPDATE ON records"
     " BEGIN SELECT RAISE(ABORT, 'records are append-only'); END",
     "CREATE TRIGGER records_no_delete BEFORE DELETE ON records"
     " BEGIN SELECT RAISE(ABORT, 'records are append-only'); END",
+    "CREATE TRIGGER rule_texts_no_update BEFORE UPDATE ON rule_texts"
+    " BEGIN SELECT RAISE(ABORT, 'rule wording is never changed'); END",
+    "CREATE TRIGGER rule_texts_no_delete BEFORE DELETE ON rule_texts"
+    " BEGIN SELECT RAISE(ABORT, 'rule wording is never deleted'); END",
 ]
 
 
