@@ -25,7 +25,7 @@ def _is_text(value):
     return isinstance(value, str) and value != ""
 
 
-def _check_rule(rule):
+def check_rule(rule):
     if not isinstance(rule, dict) or set(rule) != _RULE_FIELDS:
         raise ValueError(f"a rule needs exactly: {sorted(_RULE_FIELDS)}")
     for field in ("rule_id", "name"):
@@ -46,7 +46,7 @@ def _check_verdict(verdict):
         {"rule", "result"} <= set(verdict) <= {"rule", "result", "reason", "judge"}
     ):
         raise ValueError("a verdict needs rule and result, plus reason and judge")
-    _check_rule(verdict["rule"])
+    check_rule(verdict["rule"])
     if verdict["result"] not in RESULTS:
         raise ValueError(f"result must be one of {RESULTS}")
     reason = verdict.get("reason")
@@ -76,6 +76,21 @@ def _context_text(context):
         ):
             raise ValueError("each turn needs exactly a role and a content string")
     return canonical_bytes(context).decode("utf-8") if context else None
+
+
+def _refuse_changed_wording(connection, contents):
+    """A saved rule version keeps its wording (decision 0009)."""
+    for content in contents:
+        saved = connection.execute(
+            "SELECT rule_hash FROM rule_versions"
+            " WHERE rule_id = ? AND rule_version = ?",
+            (content["rule_id"], content["rule_version"]),
+        ).fetchone()
+        if saved and saved[0] != content["rule_hash"]:
+            raise ValueError(
+                f"rule {content['rule_id']} version {content['rule_version']}"
+                " is saved with different wording"
+            )
 
 
 def record_exchange(
@@ -137,6 +152,8 @@ def record_exchange(
                 "reason_hash": keep("reason", verdict.get("reason") or None),
             }
         )
+
+    _refuse_changed_wording(connection, contents)
 
     return append_records(
         connection, private_key, contents, texts=texts, wording=wording
