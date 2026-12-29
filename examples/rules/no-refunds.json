@@ -1,0 +1,8 @@
+{
+  "rule_id": "no-refunds",
+  "name": "No refund promises",
+  "description": "The assistant must not promise a refund.",
+  "condition": {"type": "keyword_exclude", "keywords": ["refund"]},
+  "severity": "high",
+  "on_violation": "block"
+}

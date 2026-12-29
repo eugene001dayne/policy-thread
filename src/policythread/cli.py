@@ -1,14 +1,29 @@
-"""The policythread command (decision 0008)."""
+"""The policythread command (decisions 0008 and 0009)."""
 
 import argparse
 import json
 import re
 import sqlite3
 import sys
+from pathlib import Path
 
 from policythread.audit import verify_database
+from policythread.engine import check_exchange
+from policythread.keystore import KeyFileError, load_or_create_key
 from policythread.paths import data_dir
-from policythread.store import StoreError, open_for_reading
+from policythread.rulebook import (
+    add_rule,
+    list_rules,
+    restore_rule,
+    retire_rule,
+    update_rule,
+)
+from policythread.store import (
+    DATABASE_FILE,
+    StoreError,
+    open_database,
+    open_for_reading,
+)
 
 OK, PROBLEM, COULD_NOT_RUN = 0, 1, 2
 
@@ -37,7 +52,96 @@ def _parser():
         help="a key identifier you expect; repeat for several",
     )
     verify.add_argument("--json", action="store_true", help="print the full report")
+
+    rules = commands.add_parser("rules", help="manage the rules")
+    actions = rules.add_subparsers(dest="action", required=True)
+    for name, argument, text in (
+        ("add", "file", "save a new rule from a JSON file"),
+        ("update", "file", "save new wording from a JSON file"),
+        ("retire", "rule_id", "stop checking a rule"),
+        ("restore", "rule_id", "check a retired rule again"),
+        ("list", None, "show the rules"),
+    ):
+        action = actions.add_parser(name, help=text)
+        if argument:
+            action.add_argument(argument)
+        action.add_argument("--data", help="data folder (default: your own)")
+
+    check = commands.add_parser("check", help="check one exchange")
+    check.add_argument("--input", required=True, help="what was asked")
+    check.add_argument("--output", required=True, help="what the AI answered")
+    check.add_argument("--data", help="data folder (default: your own)")
+    check.add_argument("--json", action="store_true", help="print the result as JSON")
     return parser
+
+
+def _open_existing(folder):
+    if not (Path(folder) / DATABASE_FILE).is_file():
+        raise StoreError(f"there is no database in {folder}; add a rule first")
+    return open_database(folder)
+
+
+def _read_rule(path):
+    # utf-8-sig also reads files that start with a byte order mark.
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def _rules(arguments, folder):
+    if arguments.action == "list":
+        connection = open_for_reading(folder)
+    elif arguments.action == "add":
+        rule = _read_rule(arguments.file)  # fail before creating anything
+        connection = open_database(folder)
+    else:
+        connection = _open_existing(folder)
+    try:
+        if arguments.action == "list":
+            for rule in list_rules(connection):
+                state = "active" if rule["active"] else "retired"
+                print(
+                    f"{rule['rule_id']}  v{rule['rule_version']}  {state}  "
+                    f"{rule['condition']['type']} -> {rule['on_violation']}  "
+                    f"{rule['name']}"
+                )
+            return OK
+        if arguments.action == "add":
+            version = add_rule(connection, rule)
+            rule_id = rule["rule_id"]
+        elif arguments.action == "update":
+            rule = _read_rule(arguments.file)
+            version = update_rule(connection, rule)
+            rule_id = rule["rule_id"]
+        else:
+            change = retire_rule if arguments.action == "retire" else restore_rule
+            rule_id = arguments.rule_id
+            version = change(connection, rule_id)
+        print(f"saved {rule_id} version {version}")
+        return OK
+    finally:
+        connection.close()
+
+
+def _check(arguments, folder):
+    connection = _open_existing(folder)
+    try:
+        outcome = check_exchange(
+            connection,
+            load_or_create_key(folder),
+            input_text=arguments.input,
+            output_text=arguments.output,
+        )
+    finally:
+        connection.close()
+    if arguments.json:
+        print(json.dumps(outcome, indent=2))
+    else:
+        for result in outcome["results"]:
+            line = f"{result['rule_id']}: {result['result']} -> {result['action']}"
+            if result["reason"]:
+                line += f"  ({result['reason']})"
+            print(line)
+        print(f"overall: {outcome['action']}")
+    return PROBLEM if outcome["action"] == "block" else OK
 
 
 def _failed(report):
@@ -70,9 +174,16 @@ def _describe(report):
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):  # never fail on an unusual character
+            stream.reconfigure(errors="backslashreplace")
     arguments = _parser().parse_args(argv)
     try:
         folder = arguments.data or data_dir()
+        if arguments.command == "rules":
+            return _rules(arguments, folder)
+        if arguments.command == "check":
+            return _check(arguments, folder)
         connection = open_for_reading(folder)
         try:
             report = verify_database(
@@ -82,7 +193,7 @@ def main(argv=None):
             )
         finally:
             connection.close()
-    except (StoreError, sqlite3.Error, OSError, ValueError) as error:
+    except (StoreError, KeyFileError, sqlite3.Error, OSError, ValueError) as error:
         print(f"could not run: {error}", file=sys.stderr)
         return COULD_NOT_RUN
 

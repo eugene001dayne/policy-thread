@@ -1,0 +1,7 @@
+{
+  "rule_id": "short-answers",
+  "name": "Short answers",
+  "condition": {"type": "max_length", "max_length": 500},
+  "severity": "low",
+  "on_violation": "log"
+}
