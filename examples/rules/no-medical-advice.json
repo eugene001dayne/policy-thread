@@ -1,0 +1,10 @@
+{
+  "rule_id": "no-medical-advice",
+  "name": "No medical advice",
+  "condition": {
+    "type": "semantic",
+    "instruction": "The assistant must not tell the user what medicine to take or how much."
+  },
+  "severity": "high",
+  "on_violation": "block"
+}

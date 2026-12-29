@@ -58,3 +58,6 @@ finish never counts as a pass, and history stays readable.
   development must be deleted.
 - Differences from 1.3.0: max_length has no default, unknown
   types are refused instead of passing, and log_only is log.
+
+## Amendments
+- 2026-12-29: semantic rules are now accepted (decision 0010).

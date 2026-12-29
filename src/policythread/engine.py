@@ -1,13 +1,42 @@
-"""Check one exchange against the saved rules (decision 0009)."""
+"""Check one exchange against the saved rules (decisions 0009, 0010)."""
 
-from policythread.checks import evaluate
+from policythread.checks import check_condition, evaluate
+from policythread.judge import PROMPT_VERSION
 from policythread.recorder import record_exchange
 from policythread.rulebook import active_rules
 
 _MILDEST_FIRST = ("allow", "log", "alert", "block")
 
 
-def check_exchange(connection, private_key, *, input_text, output_text):
+def _verdict(rule, input_text, output_text, judge):
+    condition = rule["condition"]
+    if condition.get("type") != "semantic":
+        result, reason = evaluate(condition, input_text, output_text)
+        return {"rule": rule, "result": result, "reason": reason}
+
+    check_condition(condition)
+    if judge is None:
+        return {
+            "rule": rule,
+            "result": "not_evaluated",
+            "reason": "Not checked: no judge is set up",
+        }
+    result, reason, model = judge.judge(
+        condition["instruction"], input_text, output_text
+    )
+    return {
+        "rule": rule,
+        "result": result,
+        "reason": reason or None,
+        "judge": {
+            "model_id": model,
+            "judge_provider": judge.provider,
+            "judge_prompt_version": PROMPT_VERSION,
+        },
+    }
+
+
+def check_exchange(connection, private_key, *, input_text, output_text, judge=None):
     """Run every active rule, record the outcome and say what to do.
 
     Returns {"exchange_id", "action", "results"}, only after the records
@@ -20,10 +49,8 @@ def check_exchange(connection, private_key, *, input_text, output_text):
     if not rules:
         raise ValueError("there are no active rules to check")
 
-    verdicts = []
-    for rule in rules:
-        result, reason = evaluate(rule["condition"], input_text, output_text)
-        verdicts.append({"rule": rule, "result": result, "reason": reason})
+    # Every verdict is ready before the database is locked for writing.
+    verdicts = [_verdict(rule, input_text, output_text, judge) for rule in rules]
 
     records = record_exchange(
         connection,
