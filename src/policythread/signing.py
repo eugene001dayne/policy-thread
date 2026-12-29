@@ -5,6 +5,7 @@ import hashlib
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from policythread.canonical import canonical_bytes
 
@@ -28,6 +29,19 @@ def public_jwk(public_key):
         serialization.Encoding.Raw, serialization.PublicFormat.Raw
     )
     return {"crv": "Ed25519", "kty": "OKP", "x": _b64url(raw)}
+
+
+def public_key_from_jwk(jwk):
+    """The public key inside an Ed25519 JWK. ValueError otherwise."""
+    if (
+        not isinstance(jwk, dict)
+        or set(jwk) != {"crv", "kty", "x"}
+        or jwk["crv"] != "Ed25519"
+        or jwk["kty"] != "OKP"
+        or not isinstance(jwk["x"], str)
+    ):
+        raise ValueError("not an Ed25519 public key")
+    return Ed25519PublicKey.from_public_bytes(_b64url_decode(jwk["x"]))
 
 
 def key_id(public_key):

@@ -128,3 +128,34 @@ def open_database(directory, sqlite_version=None):
         connection.close()
         raise
     return connection
+
+
+_TABLES = {"meta", "records", "texts", "rule_texts", "public_keys"}
+
+
+def open_for_reading(directory):
+    """Open an existing database read-only. Nothing is ever created."""
+    path = Path(directory) / DATABASE_FILE
+    if not path.is_file():
+        raise StoreError(f"there is no database at {path}")
+    connection = sqlite3.connect(
+        path.resolve().as_uri() + "?mode=ro", uri=True, isolation_level=None
+    )
+    try:
+        connection.execute("PRAGMA busy_timeout = 5000")
+        version = connection.execute("PRAGMA user_version").fetchone()[0]
+        names = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+        if version != LAYOUT_VERSION or not _TABLES <= names:
+            raise StoreError(f"{path} does not have the layout this program reads")
+    except sqlite3.DatabaseError as error:
+        connection.close()
+        raise StoreError(f"cannot read the database {path}: {error}") from error
+    except BaseException:
+        connection.close()
+        raise
+    return connection
