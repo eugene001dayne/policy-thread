@@ -36,7 +36,7 @@ NO_REFUNDS = rule(
     {"type": "keyword_exclude", "keywords": ["refund"]},
     "block",
 )
-SHORT = rule("short", "Short answers", {"type": "max_length", "value": 500}, "log")
+SHORT = rule("short", "Short answers", {"type": "max_length", "max_length": 500}, "log")
 
 kept = sys.argv[1] if len(sys.argv) > 1 else None
 

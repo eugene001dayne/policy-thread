@@ -47,6 +47,13 @@ _LAYOUT = [
     "CREATE TABLE rule_texts ("
     " hash TEXT PRIMARY KEY CHECK (length(hash) = 64),"
     " body TEXT NOT NULL CHECK (json_valid(body)))",
+    "CREATE TABLE rule_versions ("
+    " rule_id TEXT NOT NULL CHECK (rule_id != ''),"
+    " rule_version INTEGER NOT NULL CHECK (rule_version >= 1),"
+    " rule_hash TEXT NOT NULL REFERENCES rule_texts (hash),"
+    " active INTEGER NOT NULL CHECK (active IN (0, 1)),"
+    " created_at TEXT NOT NULL,"
+    " PRIMARY KEY (rule_id, rule_version))",
     "CREATE TABLE public_keys ("
     " kid TEXT PRIMARY KEY, jwk TEXT NOT NULL, first_used_at TEXT NOT NULL)",
     "CREATE TRIGGER records_no_update BEFORE UPDATE ON records"
@@ -57,6 +64,10 @@ _LAYOUT = [
     " BEGIN SELECT RAISE(ABORT, 'rule wording is never changed'); END",
     "CREATE TRIGGER rule_texts_no_delete BEFORE DELETE ON rule_texts"
     " BEGIN SELECT RAISE(ABORT, 'rule wording is never deleted'); END",
+    "CREATE TRIGGER rule_versions_no_update BEFORE UPDATE ON rule_versions"
+    " BEGIN SELECT RAISE(ABORT, 'rule versions are never changed'); END",
+    "CREATE TRIGGER rule_versions_no_delete BEFORE DELETE ON rule_versions"
+    " BEGIN SELECT RAISE(ABORT, 'rule versions are never deleted'); END",
 ]
 
 
