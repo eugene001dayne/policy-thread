@@ -1,4 +1,4 @@
-"""Check the rule types that need no AI model (decision 0009)."""
+"""Rule conditions, and the checks that need no AI model (0009, 0010)."""
 
 import unicodedata
 
@@ -8,16 +8,18 @@ KEYWORD_TYPES = ("keyword_exclude", "keyword_require", "input_keyword_exclude")
 PATTERN_TYPES = ("regex_exclude", "regex_require")
 MAX_PATTERN_LENGTH = 1000
 PATTERN_TIMEOUT_SECONDS = 1.0
+MAX_INSTRUCTION_LENGTH = 2000
 
 _MEMBER = {
     **dict.fromkeys(KEYWORD_TYPES, "keywords"),
     **dict.fromkeys(PATTERN_TYPES, "pattern"),
     "max_length": "max_length",
+    "semantic": "instruction",
 }
 
 
 def check_condition(condition):
-    """Raise ValueError unless this is a condition we can check."""
+    """Raise ValueError unless this is a condition we know."""
     kind = condition.get("type") if isinstance(condition, dict) else None
     if not isinstance(kind, str) or kind not in _MEMBER:
         raise ValueError(f"condition type must be one of {sorted(_MEMBER)}")
@@ -32,6 +34,15 @@ def check_condition(condition):
             and all(isinstance(word, str) and word for word in value)
         ):
             raise ValueError("keywords must be a list of non-empty strings")
+    elif member == "instruction":
+        if not (
+            isinstance(value, str)
+            and 0 < len(value.strip())
+            and len(value) <= MAX_INSTRUCTION_LENGTH
+        ):
+            raise ValueError(
+                f"instruction must be 1 to {MAX_INSTRUCTION_LENGTH} characters"
+            )
     elif member == "pattern":
         if not isinstance(value, str) or not 0 < len(value) <= MAX_PATTERN_LENGTH:
             raise ValueError(f"pattern must be 1 to {MAX_PATTERN_LENGTH} characters")
@@ -53,6 +64,8 @@ def evaluate(condition, input_text, output_text):
     """Return (result, reason). reason is None when the rule passed."""
     check_condition(condition)
     kind = condition["type"]
+    if kind == "semantic":
+        raise ValueError("a semantic rule needs the judge")
 
     if kind in KEYWORD_TYPES:
         checked = "input" if kind == "input_keyword_exclude" else "output"

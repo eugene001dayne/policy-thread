@@ -9,6 +9,7 @@ from pathlib import Path
 
 from policythread.audit import verify_database
 from policythread.engine import check_exchange
+from policythread.judge import judge_from_env
 from policythread.keystore import KeyFileError, load_or_create_key
 from policythread.paths import data_dir
 from policythread.rulebook import (
@@ -122,6 +123,7 @@ def _rules(arguments, folder):
 
 
 def _check(arguments, folder):
+    judge = judge_from_env()  # a setup mistake stops here, before anything
     connection = _open_existing(folder)
     try:
         outcome = check_exchange(
@@ -129,6 +131,7 @@ def _check(arguments, folder):
             load_or_create_key(folder),
             input_text=arguments.input,
             output_text=arguments.output,
+            judge=judge,
         )
     finally:
         connection.close()
