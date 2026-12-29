@@ -48,3 +48,8 @@ ok never means complete.
   exposes it, and tests show both cases.
 - The report is public interface. Changing it needs an
   amendment here.
+
+## Amendments
+- 2026-12-29: verify_database (decision 0008) adds signers,
+  key_pinned and the reasons altered_row, wording_missing,
+  wording_altered and text_altered. verify_chain is unchanged.
