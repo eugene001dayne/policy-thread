@@ -39,3 +39,7 @@ Adding a runtime dependency needs a line in a decision record.
   enough to replace, and the RFC 8785 test vectors would guard
   the replacement.
 - Users on Python 3.10 or older cannot install version 2.0.
+
+## Amendments
+- 2026-12-29: added the runtime dependency regex, for a time
+  limit on rule patterns (decision 0009).
