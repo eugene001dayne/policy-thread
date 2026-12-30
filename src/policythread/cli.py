@@ -1,4 +1,4 @@
-"""The policythread command (decisions 0008 and 0009)."""
+"""The policythread command (decisions 0008, 0009 and 0011)."""
 
 import argparse
 import json
@@ -6,6 +6,8 @@ import re
 import sqlite3
 import sys
 from pathlib import Path
+
+import waitress
 
 from policythread.audit import verify_database
 from policythread.engine import check_exchange
@@ -18,6 +20,12 @@ from policythread.rulebook import (
     restore_rule,
     retire_rule,
     update_rule,
+)
+from policythread.server import (
+    MAX_BODY_BYTES,
+    TOKEN_FILE,
+    create_app,
+    load_or_create_token,
 )
 from policythread.store import (
     DATABASE_FILE,
@@ -73,7 +81,30 @@ def _parser():
     check.add_argument("--output", required=True, help="what the AI answered")
     check.add_argument("--data", help="data folder (default: your own)")
     check.add_argument("--json", action="store_true", help="print the result as JSON")
+
+    serve = commands.add_parser("serve", help="serve over HTTP on this computer")
+    serve.add_argument("--port", type=int, default=8787)
+    serve.add_argument("--data", help="data folder (default: your own)")
     return parser
+
+
+def _serve(arguments, folder):
+    folder = Path(folder).resolve()
+    judge = judge_from_env()  # a setup mistake stops the start
+    app = create_app(folder, load_or_create_token(folder), judge)
+    print(f"serving on http://127.0.0.1:{arguments.port}  (Ctrl+C stops it)")
+    print(f"token file: {folder / TOKEN_FILE}")
+    named = f"{judge.provider} {judge.model}" if judge else "not set up"
+    print(f"judge: {named}", flush=True)
+    waitress.serve(
+        app,
+        host="127.0.0.1",
+        port=arguments.port,
+        threads=8,
+        max_request_body_size=MAX_BODY_BYTES + 1,
+        ident="policythread",
+    )
+    return OK
 
 
 def _open_existing(folder):
@@ -187,6 +218,8 @@ def main(argv=None):
             return _rules(arguments, folder)
         if arguments.command == "check":
             return _check(arguments, folder)
+        if arguments.command == "serve":
+            return _serve(arguments, folder)
         connection = open_for_reading(folder)
         try:
             report = verify_database(
