@@ -43,3 +43,5 @@ Adding a runtime dependency needs a line in a decision record.
 ## Amendments
 - 2026-12-29: added the runtime dependency regex, for a time
   limit on rule patterns (decision 0009).
+- 2026-12-29: added the runtime dependency waitress, to serve
+  HTTP (decision 0011).
