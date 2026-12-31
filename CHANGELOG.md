@@ -1,6 +1,6 @@
 # Changes
 
-## 2.0.0 (not released yet)
+## 2.0.0
 
 A rewrite. Nothing from 1.x carries over, including its data.
 
