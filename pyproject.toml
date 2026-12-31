@@ -1,3 +1,49 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "policythread"
+dynamic = ["version"]
+description = "Check what your AI says against your rules, and keep signed, verifiable proof of every check."
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Eugene Dayne Mawuli" }]
+keywords = [
+    "ai", "llm", "guardrails", "policy", "compliance",
+    "audit-trail", "tamper-evident", "ed25519", "local-first",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Security",
+]
+dependencies = [
+    "cryptography>=42",
+    "rfc8785>=0.1.4",
+    "regex>=2024.4.16",
+    "waitress>=3.0.1",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+policythread = "policythread.cli:main"
+
+[project.urls]
+Repository = "https://github.com/eugene001dayne/policy-thread"
+
+[tool.hatch.version]
+path = "src/policythread/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/policythread"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/examples", "/docs", "/LICENSE"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
