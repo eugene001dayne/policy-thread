@@ -38,3 +38,7 @@ tried everywhere we say it runs.
 - The package has no description page until the READMEs are
   written, before release.
 - Pinned actions must be updated by hand.
+
+## Amendments
+- 2026-12-31: on macOS only Python 3.11 and 3.14 are tested,
+  because GitHub often has no free Mac machine.
