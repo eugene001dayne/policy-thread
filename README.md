@@ -4,10 +4,6 @@
 proof of every check.** LLM guardrails with a tamper-evident audit trail,
 running entirely on your machine.
 
-> 2.0.0 is not published yet. `pip install policythread` still installs the
-> old 1.x. For 2.0 use
-> `pip install git+https://github.com/eugene001dayne/policy-thread`
-
 - **Your rules:** keywords, patterns, length, or plain English judged by the
   model you choose (OpenAI, Gemini, Grok, Claude, or a local one with Ollama).
 - **Proof:** every check is signed (Ed25519) and hash-chained (SHA-256), and

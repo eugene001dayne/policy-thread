@@ -55,4 +55,8 @@ def test_workflows_only_read_and_pin_every_action():
         assert "permissions:\n  contents: read\n" in text
         used = re.findall(r"uses:\s*(\S+)", text)
         assert used
-        assert all(re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", action) for action in used)
+        assert all(
+            action.startswith("./")  # a workflow of this repository
+            or re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", action)
+            for action in used
+        )

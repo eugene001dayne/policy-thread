@@ -197,7 +197,7 @@ def test_the_judge_and_engine_version_are_recorded(db, key):
     judged, plain = record(db, key, [verdict("a", judge=JUDGE), verdict("b")])
     assert {name: judged[name] for name in JUDGE} == JUDGE
     assert [plain[name] for name in JUDGE] == [None, None, None]
-    assert judged["engine_version"] == policythread.__version__ == "2.0.0.dev0"
+    assert judged["engine_version"] == policythread.__version__ == "2.0.0"
 
 
 @pytest.mark.parametrize(
