@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "policythread"
 dynamic = ["version"]
 description = "Check what your AI says against your rules, and keep signed, verifiable proof of every check."
+readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -13,6 +14,7 @@ authors = [{ name = "Eugene Dayne Mawuli" }]
 keywords = [
     "ai", "llm", "guardrails", "policy", "compliance",
     "audit-trail", "tamper-evident", "ed25519", "local-first",
+    "llm-guardrails", "ai-guardrails", "ai-audit", "hash-chain", "llm-judge",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -42,7 +44,10 @@ path = "src/policythread/__init__.py"
 packages = ["src/policythread"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/examples", "/docs", "/LICENSE"]
+include = [
+    "/src", "/tests", "/examples", "/docs",
+    "/LICENSE", "/SECURITY.md", "/CHANGELOG.md",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
