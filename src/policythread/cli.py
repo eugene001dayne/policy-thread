@@ -210,7 +210,7 @@ def _describe(report):
     if not _failed(report):
         if report["records_total"] == 0:
             return "Nothing to verify: the chain is empty."
-        lines.append(f"OK: {intact} records intact")
+        lines.append(f"OK: {intact} record{'' if intact == 1 else 's'} intact")
         lines.append(f"head: {report['head']['record_hash']}")
         lines.extend(f"signed by: {kid}" for kid in report["signers"])
         if report["anchor"] == "not_given":

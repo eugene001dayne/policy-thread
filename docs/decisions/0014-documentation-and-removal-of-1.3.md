@@ -29,3 +29,7 @@ README wrong fails a test.
 ## Consequences
 - Until 2.0.0 is published, the README says to install from the
   repository. The release removes that note.
+
+## Amendments
+- 2027-01-01: the examples in both READMEs are run by tests,
+  including their output.

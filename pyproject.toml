@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "policythread"
 dynamic = ["version"]
-description = "Check what your AI says against your rules, and keep signed, verifiable proof of every check."
+description = "LLM guardrails with proof: check AI answers against your rules and keep a signed, tamper-evident record. Runs locally."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -17,7 +17,15 @@ keywords = [
     "llm-guardrails", "ai-guardrails", "ai-audit", "hash-chain", "llm-judge",
 ]
 classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Operating System :: OS Independent",
     "Topic :: Security",
 ]
@@ -36,6 +44,10 @@ policythread = "policythread.cli:main"
 
 [project.urls]
 Repository = "https://github.com/eugene001dayne/policy-thread"
+Documentation = "https://github.com/eugene001dayne/policy-thread#readme"
+Changelog = "https://github.com/eugene001dayne/policy-thread/blob/main/CHANGELOG.md"
+Issues = "https://github.com/eugene001dayne/policy-thread/issues"
+Security = "https://github.com/eugene001dayne/policy-thread/blob/main/SECURITY.md"
 
 [tool.hatch.version]
 path = "src/policythread/__init__.py"

@@ -178,3 +178,16 @@ def test_an_option_without_a_value_is_still_a_usage_error(option):
     with pytest.raises(SystemExit) as stopped:
         main(["verify", option])
     assert stopped.value.code == 2
+
+
+def test_one_record_is_not_called_records(tmp_path, capsys):
+    rule = tmp_path / "rule.json"
+    rule.write_text(
+        '{"rule_id": "r", "name": "R", "severity": "low", "on_violation": "log",'
+        ' "condition": {"type": "max_length", "max_length": 100}}',
+        encoding="utf-8",
+    )
+    data = str(tmp_path / "data")
+    assert run(capsys, "rules", "add", str(rule), "--data", data)[0] == 0
+    assert run(capsys, "check", "--input", "a", "--output", "b", "--data", data)[0] == 0
+    assert "OK: 1 record intact\n" in run(capsys, "verify", "--data", data)[1]
