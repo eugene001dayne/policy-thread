@@ -1,20 +1,44 @@
 # PolicyThread
 
-**Check what your AI says against your rules, and keep signed, verifiable
-proof of every check.** LLM guardrails with a tamper-evident audit trail,
-running entirely on your machine.
+[![PyPI](https://img.shields.io/pypi/v/policythread)](https://pypi.org/project/policythread/)
+[![npm](https://img.shields.io/npm/v/policythread)](https://www.npmjs.com/package/policythread)
+[![tests](https://github.com/eugene001dayne/policy-thread/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/eugene001dayne/policy-thread/actions/workflows/tests.yml)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](https://github.com/eugene001dayne/policy-thread/blob/main/LICENSE)
 
-- **Your rules:** keywords, patterns, length, or plain English judged by the
-  model you choose (OpenAI, Gemini, Grok, Claude, or a local one with Ollama).
-- **Proof:** every check is signed (Ed25519) and hash-chained (SHA-256), and
-  can be verified at any time.
-- **Local first:** one install and one database file. No hosted service and no
-  account.
-- **Fails closed:** if a rule cannot be checked, it never counts as passed.
+**LLM guardrails with proof.** Say what your AI must and must never do, check
+every answer, and keep a signed record of each check that anyone can verify.
+It runs on your own machine.
+
+```text
+your app ──▶ PolicyThread ──▶ your rules ──▶ allow / log / alert / block
+                                   │
+                                   ▼
+              one signed record per rule, chained to the one before
+```
+
+- **Rules you can read:** keywords, patterns, length, or plain English judged
+  by the model you choose: OpenAI, Gemini, Grok, Claude, or a local one with
+  Ollama.
+- **A tamper-evident audit trail:** every check is signed (Ed25519) and
+  hash-chained (SHA-256). `verify` shows where and why a chain breaks.
+- **Local first:** one install and one database file. No hosted service, no
+  account, no telemetry.
+- **Fails closed:** a rule that cannot be checked never counts as passed.
+- **Use it your way:** command line, Python, JavaScript and TypeScript, or
+  plain HTTP.
+
+Use it for support bots, assistants and agents where you need to block an
+answer, and to show afterwards what was checked.
 
 ## Quick start
 
-Needs Python 3.11 or newer. Save this as `no-refunds.json`:
+Needs Python 3.11 or newer.
+
+```bash
+pip install policythread
+```
+
+Save this as `no-refunds.json`:
 
 ```json
 {
@@ -26,15 +50,29 @@ Needs Python 3.11 or newer. Save this as `no-refunds.json`:
 }
 ```
 
+Add the rule, check an answer, then verify the record:
+
 ```bash
-pip install policythread
 policythread rules add no-refunds.json
 policythread check --input "Can I get my money back?" --output "I will refund you."
+```
+
+```console
+no-refunds: failed -> block  (The output contains the keyword 'refund')
+overall: block
+```
+
+```bash
 policythread verify
 ```
 
-`check` prints what each rule found and exits with 1 when the answer should be
-blocked, 2 when it could not check.
+```console
+OK: 1 record intact
+```
+
+`check` exits with `0` when the answer may go out, `1` when it should be
+blocked and `2` when it could not check, so it works in scripts. Add `--json`
+for machine-readable output.
 
 ## Rules
 
@@ -48,8 +86,9 @@ blocked, 2 when it could not check.
 | `max_length` | `max_length` | the output is no longer than this |
 | `semantic` | `instruction` | the judge says the instruction is followed |
 
-`severity` is `critical`, `high`, `medium` or `low`. `on_violation` is `block`,
-`alert` or `log`. Keyword checks can be avoided with creative spelling.
+- `severity`: `critical`, `high`, `medium` or `low`.
+- `on_violation`: `block`, `alert` or `log`. The strictest one wins.
+- `description` is optional.
 
 ```bash
 policythread rules list
@@ -58,7 +97,9 @@ policythread rules retire no-refunds
 policythread rules restore no-refunds
 ```
 
-Changing a rule adds a version. Old records keep pointing at the old wording.
+Changing a rule adds a version. Old records keep pointing at the wording they
+were checked against. Keyword checks are simple and can be avoided with
+creative spelling.
 
 ## Rules in plain English
 
@@ -75,17 +116,31 @@ Changing a rule adds a version. Old records keep pointing at the old wording.
 }
 ```
 
-Set the judge with environment variables:
+Choose the judge with environment variables:
 
 | Variable | Value |
 |---|---|
 | `POLICYTHREAD_JUDGE_PROVIDER` | `openai`, `gemini`, `grok`, `ollama` or `anthropic` |
-| `POLICYTHREAD_JUDGE_MODEL` | the model name (there is no default) |
+| `POLICYTHREAD_JUDGE_MODEL` | the model's name (there is no default) |
 | `POLICYTHREAD_JUDGE_API_KEY` | your key (not needed for `ollama`) |
-| `POLICYTHREAD_JUDGE_BASE_URL` | optional, for another compatible service |
+| `POLICYTHREAD_JUDGE_BASE_URL` | optional, for another OpenAI-compatible service |
 
-The input and output are sent to that provider, under its terms. A model can be
-wrong, and text written to mislead it can succeed.
+macOS, Linux and Git Bash:
+
+```bash
+export POLICYTHREAD_JUDGE_PROVIDER=ollama
+export POLICYTHREAD_JUDGE_MODEL=your-model-name
+```
+
+Windows PowerShell:
+
+```powershell
+$env:POLICYTHREAD_JUDGE_PROVIDER = "ollama"
+$env:POLICYTHREAD_JUDGE_MODEL = "your-model-name"
+```
+
+The input and output are sent to the provider you choose, under its terms. A
+model can be wrong, and text written to mislead it can succeed.
 
 ## Use it from your application
 
@@ -95,28 +150,46 @@ Start the server. It answers only on your own computer.
 policythread serve
 ```
 
-Python:
+### Python
 
 ```python
-from policythread.client import Client
+from policythread.client import Client, PolicyThreadError
 
-answer = Client().check("Can I get my money back?", "I will refund you.")
-if answer["action"] == "block":
-    print("blocked")
+try:
+    answer = Client().check("Can I get my money back?", "I will refund you.")
+    allowed = answer["action"] != "block"
+except PolicyThreadError:
+    allowed = False  # could not check, so do not let it through
+
+print("send it" if allowed else "hold it back")
 ```
 
-JavaScript and TypeScript (`npm install policythread`, Node 22 or newer):
+### JavaScript and TypeScript
+
+```bash
+npm install policythread
+```
 
 ```js
-const { PolicyThread } = require("policythread");
+import { PolicyThread } from "policythread";
 
-const answer = await new PolicyThread().check(userInput, aiOutput);
+const answer = await new PolicyThread().check("Can I get my money back?", "I will refund you.");
+console.log(answer.action);
 ```
 
-Both raise an error when anything goes wrong. Treat an error as a block.
+More in the [JavaScript guide](https://github.com/eugene001dayne/policy-thread/tree/main/sdk-js).
 
-Over plain HTTP, send `Authorization: Bearer TOKEN` with the token from the
-`api-token` file in the data folder:
+### HTTP
+
+Send `Authorization: Bearer TOKEN`, with the token from the `api-token` file in
+your data folder.
+
+```bash
+curl -X POST http://127.0.0.1:8787/v1/check \
+  -H "Authorization: Bearer $POLICYTHREAD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"input": "Can I get my money back?", "output": "I will refund you."}'
+```
 
 | Route | Does |
 |---|---|
@@ -129,10 +202,9 @@ Over plain HTTP, send `Authorization: Bearer TOKEN` with the token from the
 ## Proof, and what it does not prove
 
 Each record holds salted hashes of the texts, the rule, the result and the
-action, signed and linked to the record before it. `verify` reports where and
-why a chain breaks.
+action. It is signed and linked to the record before it.
 
-It is **tamper-evident**, and it does not show:
+It is **tamper-evident**: changes show up. It does not show:
 
 - that every exchange was sent for checking;
 - that the judge was right;
@@ -151,16 +223,23 @@ policythread verify --head HASH --key-id KEY_ID
 
 Everything is in one folder: `%LOCALAPPDATA%\PolicyThread` on Windows,
 `~/Library/Application Support/PolicyThread` on macOS,
-`~/.local/share/policythread` on Linux, or `POLICYTHREAD_HOME`.
+`~/.local/share/policythread` on Linux, or `POLICYTHREAD_HOME`. Add
+`--data FOLDER` to any command to use another one.
 
 The database keeps the original texts **unencrypted**, and the signing key is
 an unencrypted file, so protect that folder. Deleting stored texts does not
-break verification. Add `--data FOLDER` to any command to use another folder.
+break verification.
+
+## Coming from 1.x
+
+2.0 is a rewrite. There is no hosted service, and 1.x data, routes and client
+libraries do not carry over. See the
+[changes](https://github.com/eugene001dayne/policy-thread/blob/main/CHANGELOG.md).
 
 ## More
 
-- [Design decisions](https://github.com/eugene001dayne/policy-thread/tree/main/docs/decisions)
-- [Changes](https://github.com/eugene001dayne/policy-thread/blob/main/CHANGELOG.md)
-- [Reporting a security problem](https://github.com/eugene001dayne/policy-thread/blob/main/SECURITY.md)
+- [Design decisions](https://github.com/eugene001dayne/policy-thread/tree/main/docs/decisions): why it works the way it does
+- [Report a problem](https://github.com/eugene001dayne/policy-thread/issues)
+- [Report a security problem](https://github.com/eugene001dayne/policy-thread/blob/main/SECURITY.md) (privately)
 
 MIT licence. Part of the [Thread Suite](https://github.com/eugene001dayne).
