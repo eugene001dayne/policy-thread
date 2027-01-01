@@ -35,6 +35,21 @@ from policythread.store import (
 )
 
 OK, PROBLEM, COULD_NOT_RUN = 0, 1, 2
+_TAKE_A_VALUE = ("--data", "--head", "--key-id", "--input", "--output", "--port")
+
+
+def _join_values(words):
+    """Write "--option value" as "--option=value".
+
+    argparse takes a value that starts with "-" for an option, and key
+    identifiers and AI answers can start with "-".
+    """
+    words = iter(words)
+    joined = []
+    for word in words:
+        value = next(words, None) if word in _TAKE_A_VALUE else None
+        joined.append(word if value is None else f"{word}={value}")
+    return joined
 
 
 def _record_hash_argument(value):
@@ -211,7 +226,8 @@ def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):  # never fail on an unusual character
             stream.reconfigure(errors="backslashreplace")
-    arguments = _parser().parse_args(argv)
+    words = sys.argv[1:] if argv is None else argv
+    arguments = _parser().parse_args(_join_values(words))
     try:
         folder = arguments.data or data_dir()
         if arguments.command == "rules":

@@ -141,3 +141,40 @@ def test_it_runs_as_a_module(chain):
     )
     assert done.returncode == 0
     assert "OK: 2 records intact" in done.stdout
+
+
+def test_a_key_identifier_may_start_with_a_dash(chain, capsys):
+    # Key identifiers are base64url, so about 1 in 64 starts with "-".
+    code, text = run(capsys, "verify", "--data", chain[0], "--key-id", "-abc_123")
+    assert code == 1
+    assert "unknown_key" in text
+
+
+def test_texts_may_start_with_a_dash(tmp_path, capsys):
+    rule = tmp_path / "rule.json"
+    rule.write_text(
+        json.dumps(
+            {
+                "rule_id": "short",
+                "name": "Short",
+                "condition": {"type": "max_length", "max_length": 100},
+                "severity": "low",
+                "on_violation": "log",
+            }
+        ),
+        encoding="utf-8",
+    )
+    data = str(tmp_path / "data")
+    assert run(capsys, "rules", "add", str(rule), "--data", data)[0] == 0
+    code, text = run(
+        capsys, "check", "--data", data, "--input", "-why", "--output", "-ok"
+    )
+    assert code == 0
+    assert "overall: allow" in text
+
+
+@pytest.mark.parametrize("option", ["--key-id", "--head", "--data"])
+def test_an_option_without_a_value_is_still_a_usage_error(option):
+    with pytest.raises(SystemExit) as stopped:
+        main(["verify", option])
+    assert stopped.value.code == 2
