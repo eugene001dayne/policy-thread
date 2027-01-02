@@ -199,6 +199,11 @@ curl -X POST http://127.0.0.1:8787/v1/check \
 | `GET /v1/records` | signed records; takes `after`, `limit`, `exchange_id` |
 | `GET /v1/rules` | the saved rules |
 
+### LiteLLM
+
+Check everything that goes through a LiteLLM proxy:
+[setup](https://github.com/eugene001dayne/policy-thread/blob/main/docs/litellm.md).
+
 ## Proof, and what it does not prove
 
 Each record holds salted hashes of the texts, the rule, the result and the

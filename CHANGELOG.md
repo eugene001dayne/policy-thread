@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- LiteLLM proxy guardrail (`docs/litellm.md`).
+- `serve --allow-host` to accept another Host name.
+
 ## 2.0.0
 
 A rewrite. Nothing from 1.x carries over, including its data.
