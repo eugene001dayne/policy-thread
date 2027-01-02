@@ -100,13 +100,21 @@ def _parser():
     serve = commands.add_parser("serve", help="serve over HTTP on this computer")
     serve.add_argument("--port", type=int, default=8787)
     serve.add_argument("--data", help="data folder (default: your own)")
+    serve.add_argument(
+        "--allow-host",
+        action="append",
+        default=[],
+        help="also answer to this Host name, e.g. host.docker.internal",
+    )
     return parser
 
 
 def _serve(arguments, folder):
     folder = Path(folder).resolve()
     judge = judge_from_env()  # a setup mistake stops the start
-    app = create_app(folder, load_or_create_token(folder), judge)
+    app = create_app(
+        folder, load_or_create_token(folder), judge, arguments.allow_host
+    )
     print(f"serving on http://127.0.0.1:{arguments.port}  (Ctrl+C stops it)")
     print(f"token file: {folder / TOKEN_FILE}")
     named = f"{judge.provider} {judge.model}" if judge else "not set up"

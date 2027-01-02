@@ -10,7 +10,7 @@ import traceback
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from policythread import __version__
+from policythread import __version__, litellm_guardrail
 from policythread.audit import verify_database
 from policythread.engine import check_exchange
 from policythread.keystore import load_or_create_key
@@ -84,7 +84,7 @@ def _whole_number(values, name, default, low, high):
     return int(text)
 
 
-def _read_exchange(environ):
+def _read_json(environ, limit):
     kind = environ.get("CONTENT_TYPE", "").split(";")[0].strip().lower()
     if kind != "application/json":
         raise _Refused(415, "send application/json")
@@ -92,12 +92,17 @@ def _read_exchange(environ):
         length = int(environ.get("CONTENT_LENGTH") or 0)
     except ValueError:
         raise _Refused(400, "bad Content-Length") from None
-    if not 0 <= length <= MAX_BODY_BYTES:
+    if not 0 <= length <= limit:
         raise _Refused(413, "the request is too large")
     try:
         body = json.loads(environ["wsgi.input"].read(length))
     except (ValueError, RecursionError):
         raise _Refused(400, "the request is not valid JSON") from None
+    return body
+
+
+def _read_exchange(environ):
+    body = _read_json(environ, MAX_BODY_BYTES)
     if not (
         isinstance(body, dict)
         and set(body) == {"input", "output"}
@@ -112,12 +117,14 @@ def _read_exchange(environ):
     return body
 
 
-def create_app(folder, token, judge=None):
+def create_app(folder, token, judge=None, allowed_hosts=()):
     """The server as a WSGI application."""
     folder = Path(folder)
     key = load_or_create_key(folder)
     open_database(folder).close()
     expected = f"Bearer {token}".encode("utf-8")
+    hosts = {*_THIS_COMPUTER, *(name.lower() for name in allowed_hosts)}
+    held = litellm_guardrail.Held()
 
     def check(environ):
         _query(environ)
@@ -133,6 +140,21 @@ def create_app(folder, token, judge=None):
                 output_text=body["output"],
                 judge=judge,
             )
+        finally:
+            database.close()
+
+    def guardrail(environ):
+        _query(environ)
+        body = _read_json(environ, litellm_guardrail.MAX_BODY_BYTES)
+        try:
+            asked = litellm_guardrail.read(body)
+        except ValueError as error:
+            raise _Refused(400, str(error)) from None
+        database = open_database(folder)
+        try:
+            if not active_rules(database):
+                raise _Refused(409, "there are no active rules to check")
+            return litellm_guardrail.guard(database, key, held, judge, *asked)
         finally:
             database.close()
 
@@ -183,6 +205,7 @@ def create_app(folder, token, judge=None):
 
     routes = {
         "/v1/check": ("POST", check),
+        litellm_guardrail.PATH: ("POST", guardrail),
         "/v1/verify": ("GET", verify),
         "/v1/records": ("GET", records),
         "/v1/rules": ("GET", rules),
@@ -190,12 +213,14 @@ def create_app(folder, token, judge=None):
 
     def route(environ):
         host = environ.get("HTTP_HOST", "").rsplit(":", 1)[0].lower()
-        if host not in _THIS_COMPUTER:
+        if host not in hosts:
             raise _Refused(403, "this server only answers to 127.0.0.1")
         path, method = environ.get("PATH_INFO", ""), environ["REQUEST_METHOD"]
         if path == "/health" and method == "GET":
             return {"status": "ok", "version": __version__}
         given = environ.get("HTTP_AUTHORIZATION", "").encode("latin-1")
+        if path == litellm_guardrail.PATH and "HTTP_X_API_KEY" in environ:
+            given = b"Bearer " + environ["HTTP_X_API_KEY"].encode("latin-1")
         if not hmac.compare_digest(given, expected):
             raise _Refused(401, "send the token as: Authorization: Bearer TOKEN")
         if path not in routes:

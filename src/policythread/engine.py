@@ -36,16 +36,16 @@ def _verdict(rule, input_text, output_text, judge):
     }
 
 
-def check_exchange(connection, private_key, *, input_text, output_text, judge=None):
+def check_exchange(connection, private_key, *, input_text, output_text, judge=None, only=None):
     """Run every active rule, record the outcome and say what to do.
 
     Returns {"exchange_id", "action", "results"}, only after the records
-    are committed.
+    are committed. only, if given, picks which rules to run.
     """
     for name, value in (("input_text", input_text), ("output_text", output_text)):
         if not isinstance(value, str):
             raise ValueError(f"{name} must be a string")
-    rules = active_rules(connection)
+    rules = [r for r in active_rules(connection) if only is None or only(r)]
     if not rules:
         raise ValueError("there are no active rules to check")
 
